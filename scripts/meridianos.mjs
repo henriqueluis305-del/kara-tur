@@ -271,6 +271,7 @@ export function montarSvg(estado, aura = {}, opcoes = {}) {
   };
 
   const defs = [], halos = [], fios = [], corre = [], bases = [], nos = [];
+  const acesas = [];
   let sid = 0;
   for ( const c of GEO() ) {
     bases.push(`<path class="kt-mer-canal kt-mer-g-${c.grupo}" d="${caminho(c.med.pts)}"/>`);
@@ -291,6 +292,7 @@ export function montarSvg(estado, aura = {}, opcoes = {}) {
       const a = arte.get(no.n);
       const est = situacao(no.n);
       const tipo = TIPO_N[no.n - 1];
+      if ( est === "acesa" ) acesas.push(no);
       const nome = a?.nome ?? `Arte ${no.n}`;
       nos.push(`<g class="kt-mer-no${sel === no.n ? " sel" : ""}" data-n="${no.n}" data-estado="${est}" data-tipo="${tipo}" role="button" tabindex="0"
         aria-label="${esc(nome)}, ${TIPOS[tipo]}, ${est}" transform="translate(${no.x} ${no.y})" style="--d:${((no.n * 0.37) % 3).toFixed(2)}s">
@@ -317,6 +319,22 @@ export function montarSvg(estado, aura = {}, opcoes = {}) {
     const lin = Array.from({ length: 16 }, (_, k) => `<path d="M${d.r + 4} -1.6L${(k % 2 ? 62 : 108) * (d.id === "medio" ? 0.85 : 1)} 0L${d.r + 4} 1.6Z" transform="rotate(${k * 22.5})"/>`).join("");
     return `<g class="kt-mer-raios" transform="translate(${d.x} ${d.y})"><g class="kt-mer-gira">${lin}</g></g>`;
   }).join("");
+
+  // Chama: labaredas sobem dos dantians acesos e dos nós acesos (no máximo 40), com brasas soltas.
+  const LABAREDA = "M0 0C-5 -4 -6 -11 -2 -18C-1 -12 2 -12 1 -20C5 -14 6 -6 0 0Z";
+  const chamas = [];
+  DANTIANS.forEach((d, k) => {
+    if ( reino <= k ) return;
+    for ( let j = 0; j < 7; j++ ) {
+      const x = d.x + (j - 3) * d.r * 0.42, esc2 = (2.7 - Math.abs(j - 3) * 0.4).toFixed(2);
+      chamas.push(`<g transform="translate(${x.toFixed(1)} ${(d.y - d.r * 0.55).toFixed(1)}) scale(${esc2})"><path class="kt-mer-labareda" d="${LABAREDA}" style="--d:${(j * 0.17 + k * 0.29).toFixed(2)}s"/></g>`);
+    }
+  });
+  const passo = Math.max(1, Math.ceil(acesas.length / 40));
+  acesas.filter((_, i) => i % passo === 0).forEach((no, i) => {
+    chamas.push(`<g transform="translate(${no.x} ${no.y - 5}) scale(1.6)"><path class="kt-mer-labareda" d="${LABAREDA}" style="--d:${((no.n * 0.23) % 1.2).toFixed(2)}s"/></g>`);
+    if ( i % 2 === 0 ) chamas.push(`<circle class="kt-mer-brasa" cx="${no.x + ((no.n % 5) - 2) * 2}" cy="${no.y - 6}" r="1.3" style="--d:${((no.n * 0.41) % 2.4).toFixed(2)}s;--dx:${((no.n % 7) - 3) * 3}px"/>`);
+  });
 
   const fumaca = DANTIANS.map(d => `<ellipse cx="${d.x}" cy="${d.y}" rx="${d.r * 4.6}" ry="${d.r * 3}"/>`).join("")
     + `<ellipse cx="300" cy="420" rx="70" ry="48"/><ellipse cx="300" cy="170" rx="46" ry="60"/>`;
@@ -370,6 +388,7 @@ export function montarSvg(estado, aura = {}, opcoes = {}) {
   <g class="kt-mer-bloom"><g class="kt-mer-fios">${fios.join("")}</g></g>
   <g class="kt-mer-dantians">${dantSvg}</g>
   <g class="kt-mer-todos-raios" fill="url(#kt-g-raio-${uid})">${raios}</g>
+  <g class="kt-mer-chamas">${chamas.join("")}</g>
   <g class="kt-mer-nos">${nos.join("")}</g>
 </svg>`;
 }
@@ -428,7 +447,8 @@ function criarClasse() {
         : `<div class="kt-mer-ficha kt-mer-larga"><span>Cultivo</span><strong>Os canais ainda dormem. Defina o nível de Cultivo no Painel.</strong></div>`;
       const receber = e.faltamAuto.length && edit
         ? `<button type="button" class="kt-mer-botao" data-action="receber"><i class="fas fa-download"></i> Receber fundamentos (${e.faltamAuto.length})</button>` : "";
-      return `<div class="kt-mer-app" data-fluxo="${a.fluxo}" style="--kt-aura:${a.cor}">
+      const parado = game.settings.get(ID, "mapaSemMovimento") ? " kt-mer-parado" : "";
+      return `<div class="kt-mer-app${parado}" data-fluxo="${a.fluxo}" style="--kt-aura:${a.cor}">
         <header class="kt-mer-topo">${topo}<div class="kt-mer-acoes">${receber}
           <button type="button" class="kt-mer-botao" data-action="painel"><i class="fas fa-list"></i> Painel em lista</button></div></header>
         <div class="kt-mer-corpo">
@@ -661,6 +681,13 @@ function botaoNoPainel(app, el) {
 }
 
 if ( typeof Hooks !== "undefined" ) {
+  Hooks.once("init", () => {
+    game.settings.register(ID, "mapaSemMovimento", {
+      name: "Mapa dos Meridianos sem animação",
+      hint: "Deixa o Mapa dos Meridianos parado: sem tremor, labaredas, raios ou correnteza. Vale só para este computador.",
+      scope: "client", config: true, type: Boolean, default: false
+    });
+  });
   Hooks.once("ready", () => {
     const mod = game.modules.get(ID);
     if ( !mod ) return;

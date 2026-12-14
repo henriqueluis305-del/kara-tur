@@ -1,7 +1,7 @@
 {
   "id": "kara-tur",
   "title": "Kara-Tur: Artes Fundamentais do Cultivo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "As 100 artes do Cultivo de Kara-Tur para o dnd5e: Ki em barra (ficha e token), Painel do Cultivo, artes automatizadas, o Livro dos Jogadores em diário e brindes orientais.",
   "authors": [
     {
@@ -15,7 +15,7 @@
   },
   "url": "https://github.com/henriqueluis305-del/kara-tur",
   "manifest": "https://github.com/henriqueluis305-del/kara-tur/releases/latest/download/module.json",
-  "download": "https://github.com/henriqueluis305-del/kara-tur/releases/download/v1.0.1/kara-tur.zip",
+  "download": "https://github.com/henriqueluis305-del/kara-tur/releases/download/v1.0.2/kara-tur.zip",
   "relationships": {
     "systems": [
       {

@@ -30,6 +30,20 @@ O Foundry instala o Kara-Tur e oferece instalar junto os módulos obrigatórios 
 
 O **Ki** fica numa barra abaixo dos PV (clique para editar) e na segunda barra do token. Ele usa o campo `resources.tertiary` do dnd5e: não use esse campo para outra coisa.
 
+## Criar uma habilidade que gasta Ki
+
+Qualquer item (característica, arma, técnica nova) pode gastar Ki, do mesmo jeito que as artes do módulo:
+
+1. Abra o item e vá à aba **Atividades**. Crie uma atividade (Utilidade, Ataque, Salvaguarda, Cura...) ou abra uma existente.
+2. Na aba **Consumo** da atividade, clique em **+** e preencha:
+   - **Tipo:** Atributo
+   - **Atributo:** `resources.tertiary.value`
+   - **Quantidade:** o custo em Ki (ex.: `2`).
+3. Para deixar o jogador **gastar mais Ki** para fortalecer o efeito: na mesma aba, ligue o escalonamento do consumo (o máximo pode ser `@flags.kara-tur.ki.max`) e, no alvo de Ki, escale por **quantidade** (cada degrau gasta +1 Ki). Depois, na parte de dano ou cura, ative o escalonamento **a cada degrau** com **+1 dado**. Ao usar, a janela pergunta quanto Ki extra gastar.
+4. Para uma habilidade que **recupera** Ki, use uma quantidade negativa (ex.: `-2`).
+
+Ao usar, o dnd5e desconta o Ki da barra e recusa o uso se não houver Ki suficiente. Na CD da salvaguarda, `@flags.kara-tur.cd` é a CD de Cultivo e `@flags.kara-tur.nivel` o nível de Cultivo.
+
 ## Mapa dos Meridianos
 
 O botão de flor ao lado do Ki (ou o botão no topo do Painel) abre o **Mapa dos Meridianos**: o corpo do discípulo com as 100 artes nos canais. As pernas guardam o movimento, os braços os golpes, o peito a respiração, os flancos o corpo, o canal central o cultivo e a cabeça a mente e o espírito.
@@ -37,6 +51,7 @@ O botão de flor ao lado do Ki (ou o botão no topo do Painel) abre o **Mapa dos
 - Nó aceso: arte aprendida. Nó que pulsa: pode ser aprendida agora (clique nele e em **Aprender**). Nó apagado: pede um nível maior.
 - Dois nós acesos seguidos ligam o trecho entre eles; o Reino acende os três dantians, e o Núcleo Dourado aparece no Reino III.
 - Embaixo, cada jogador escolhe a **cor do Ki** e o **fluxo**: calmo, irritado, chama, raios, rio, sombrio, neutro ou luz.
+- O Mapa é animado (no Irritado a rede treme; na Chama sobem labaredas). Quem preferir parado liga **Mapa dos Meridianos sem animação** em Configurações › Kara-Tur.
 
 ## Golpes e mira
 

@@ -69,6 +69,25 @@ function prepararCultivo(actor) {
   const voo = Number(f.voo) || 0;
   const mov = sys.attributes?.movement;
   if ( voo && mov ) mov.fly = Math.max(Number(mov.fly) || 0, Math.floor((Number(mov.walk) || 0) * voo));
+
+  // 11 Tendões de Aço: saltos triplicados.
+  const salto = Number(f.salto) || 1;
+  if ( mov && (salto > 1) && Number.isFinite(mov.jump) ) mov.jump *= salto;
+  f.salto = salto;
+
+  // Fôlego (03, 48, 77): minutos sem respirar = (1 + Con, mínimo meio minuto) × multiplicador, com piso.
+  const folegoBase = Math.max(1 + (sys.abilities?.con?.mod ?? 0), 0.5);
+  f.folegoMin = Math.max(folegoBase * (Number(f.folego) || 1), Number(f.folegoPiso) || 0);
+
+  // Sentidos na ficha: 41 Sentido Espiritual (3 m; 36 m com a 80) e 15 Audição Aguçada.
+  const senses = sys.attributes?.senses;
+  if ( senses ) {
+    const extra = [];
+    if ( artes.has(41) ) extra.push(`Sentido Espiritual ${Math.max(3, Number(f.sentido) || 0)} m`);
+    if ( f.ouvido ) extra.push("Audição aguçada");
+    if ( f.folegoMin >= 10 ) extra.push(`Fôlego ${f.folegoMin >= 120 ? `${Math.floor(f.folegoMin / 60)} h` : `${Math.floor(f.folegoMin)} min`}`);
+    if ( extra.length ) senses.special = [senses.special, ...extra].filter(Boolean).join("; ");
+  }
 }
 
 /* -------------------------------------------- */
@@ -455,6 +474,102 @@ function medidorKi(sheet, el) {
 }
 
 /* -------------------------------------------- */
+/*  Artes que dependem do contexto              */
+/* -------------------------------------------- */
+
+/** A atividade que pediu a salvaguarda: fluxo do Midi, cartão do Midi ou cartão clicado no chat. */
+function origemDaSalvaguarda(process) {
+  const mo = process?.midiOptions ?? process?.config?.midiOptions ?? {};
+  try {
+    const wf = mo.workflowId && globalThis.MidiQOL?.Workflow?.getWorkflow?.(mo.workflowId);
+    if ( wf?.activity ) return wf.activity;
+  } catch(err) { /* sem Midi */ }
+  const msgs = [];
+  if ( mo.itemCardUuid ) msgs.push(fromUuidSync(mo.itemCardUuid));
+  const ev = process?.event ?? mo.event;
+  const id = ev?.target?.closest?.("[data-message-id]")?.dataset?.messageId;
+  if ( id ) msgs.push(game.messages.get(id));
+  for ( const m of msgs ) {
+    let msg = m;
+    const up = msg?.getFlag?.("dnd5e", "originatingMessage");
+    if ( up && game.messages.get(up) ) msg = game.messages.get(up);
+    const act = msg?.getAssociatedActivity?.();
+    if ( act ) return act;
+  }
+  return null;
+}
+
+/** Condições que a atividade aplica (efeitos da atividade e do item) e o texto do item, para o filtro das artes. */
+function leituraDaOrigem(act) {
+  const st = new Set();
+  const efeitos = [...(act?.effects ?? []).map(e => e.effect).filter(Boolean), ...(act?.item?.effects ?? [])];
+  for ( const e of efeitos ) for ( const s of e.statuses ?? [] ) st.add(s);
+  const texto = `${act?.item?.name ?? ""} ${act?.name ?? ""} ${act?.item?.system?.description?.value ?? ""}`.replace(/<[^>]+>/g, " ");
+  return { st, texto };
+}
+
+const MEDO_ENCANTO = /amedront|enfeiti[çc]|frighten|charm|medo|pavor|terror/i;
+const CORRUPCAO = /corrup|meridian|dantian|n[úu]cleo|cultivo|selar o ki|bloque(io|ar) d[eo] ki|desvio de qi|qi dem[ôo]nio/i;
+
+/** 33 Coração de Ferro e 70 Fundação Imaculada: Vantagem na salvaguarda, pela origem lida sozinha (sem pergunta). */
+function vantagemDasArtes(process, config) {
+  if ( !process?.hookNames?.includes?.("SavingThrow") ) return;
+  const actor = process.subject;
+  const f = actor?.flags?.[ID];
+  if ( !f?.coracaoFerro && !f?.fundacao ) return;
+  const { st, texto } = leituraDaOrigem(origemDaSalvaguarda(process));
+  const motivo = (f.coracaoFerro && (["frightened", "charmed"].some(s => actor.statuses?.has(s) || st.has(s)) || MEDO_ENCANTO.test(texto)))
+    ? "Coração de Ferro" : (f.fundacao && CORRUPCAO.test(texto)) ? "Fundação Imaculada" : null;
+  if ( !motivo ) return;
+  config.options ??= {};
+  config.options.advantage = true;
+  config.options.advantageMode = 1;
+  process.flavor = [process.flavor, `Vantagem: ${motivo}`].filter(Boolean).join(" · ");
+}
+
+/** 64, 86 e 96: depois do descanso longo, o cartão de regeneração com as Feridas Graves do discípulo. */
+async function regeneracaoNoDescanso(actor, result) {
+  if ( !result?.longRest && result?.type !== "long" ) return;
+  if ( !actor?.isOwner ) return;
+  const grau = Number(actor.flags?.[ID]?.regenera) || 0;
+  if ( !grau ) return;
+  const linhas = [];
+  // 86: meridianos rompidos e obstruções espirituais se desfazem.
+  if ( grau >= 2 ) {
+    const RX = /meridian|obstru|bloque|selad|ki selado|dantian/i;
+    const desfeitos = [];
+    for ( const e of [...actor.allApplicableEffects()] ) {
+      if ( !RX.test(e.name) ) continue;
+      // Só efeitos do próprio ator ou de uma Ferida Grave (nunca o de uma arte ou de um equipamento).
+      const ferida = (e.parent !== actor) && (e.parent?.system?.type?.value === "ferida");
+      if ( (e.parent !== actor) && !ferida ) continue;
+      desfeitos.push(e.name);
+      await (ferida ? e.parent.delete() : e.delete());
+    }
+    linhas.push(desfeitos.length ? `<p><strong>Regeneração dos Meridianos:</strong> ${desfeitos.join(", ")} se desfez.</p>`
+      : `<p><strong>Regeneração dos Meridianos:</strong> nenhum meridiano rompido.</p>`);
+  }
+  const feridas = actor.items.filter(i => i.system?.type?.value === "ferida");
+  if ( feridas.length ) {
+    linhas.push(`<p><strong>Regeneração Espiritual:</strong> esta noite de meditação conta como dois dias de recuperação natural das feridas.</p>`);
+    if ( grau >= 3 ) linhas.push(`<p><strong>Regeneração do Grande Mestre:</strong> órgãos e membros podem ser restaurados. O Mestre define o tempo de cada lesão.</p>`);
+    linhas.push(`<ul class="kt-feridas-regen">${feridas.map(i => `<li>${i.name}${grau >= 3
+      ? ` <button type="button" class="kt-restaurar" data-actor="${actor.uuid}" data-item="${i.id}"><i class="fas fa-hand-holding-medical"></i> Restaurar</button>` : ""}</li>`).join("")}</ul>`);
+  }
+  if ( !linhas.length ) return;
+  const donos = game.users.filter(u => u.isGM || actor.testUserPermission(u, "OWNER")).map(u => u.id);
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: donos, content: `<div class="kara-tur kt-regen">${linhas.join("")}</div>` });
+}
+
+/** 20 Memória Corporal: ao concluir um treino, avisa que o tempo de montagem cai à metade. */
+function treinoPelaMetade(activity) {
+  const actor = activity?.actor;
+  if ( !actor?.flags?.[ID]?.treinoMetade || !/^Treino\b/i.test(activity.item?.name ?? "") ) return;
+  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<p><strong>Memória Corporal:</strong> o treino de ${activity.item.name.replace(/^Treino:\s*/i, "")} leva metade do tempo (uma semana vira três ou quatro dias; um dia vira meio dia).</p>` });
+}
+
+/* -------------------------------------------- */
 /*  Registro                                    */
 /* -------------------------------------------- */
 
@@ -509,6 +624,24 @@ Hooks.on("dnd5e.rollInitiative", (actor) => {
 });
 
 // Descanso curto com meditação: recupera metade do Ki máximo (o longo recupera tudo pelo próprio dnd5e).
+Hooks.on("dnd5e.postBuildRollConfig", (process, config) => {
+  try { vantagemDasArtes(process, config); } catch(err) { console.error("Kara-Tur | vantagem das artes", err); }
+});
+Hooks.on("dnd5e.restCompleted", (actor, result) => { regeneracaoNoDescanso(actor, result).catch(err => console.error("Kara-Tur | regeneração", err)); });
+Hooks.on("dnd5e.postUseActivity", activity => { try { treinoPelaMetade(activity); } catch(err) { console.error("Kara-Tur | treino", err); } });
+Hooks.on("renderChatMessageHTML", (message, html) => {
+  html.querySelectorAll?.(".kt-restaurar").forEach(b => b.addEventListener("click", async ev => {
+    ev.preventDefault();
+    const actor = fromUuidSync(b.dataset.actor);
+    const item = actor?.items.get(b.dataset.item);
+    if ( !item || !actor.isOwner ) return ui.notifications.warn("Só o dono do personagem ou o Mestre restaura a ferida.");
+    const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: "Restaurar" }, content: `<p>Restaurar <strong>${item.name}</strong>? A ferida sai da ficha.</p>`, modal: true });
+    if ( !ok ) return;
+    await item.delete();
+    b.replaceWith(Object.assign(document.createElement("em"), { textContent: "restaurada" }));
+  }));
+});
+
 Hooks.on("dnd5e.preRestCompleted", (actor, result) => {
   if ( result.type !== "short" || !nivelCultivo(actor) ) return;
   const r = actor.system.resources?.tertiary;
