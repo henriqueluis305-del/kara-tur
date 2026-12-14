@@ -48,9 +48,27 @@ O botão de flor ao lado do Ki (ou o botão no topo do Painel) abre o **Mapa dos
 
 ## Módulos
 
-**Obrigatórios:** libWrapper, socketlib, Midi-QOL, DAE, Times Up.
+Feito para o **Foundry v13** com o **dnd5e 5.2 a 5.3**. Os links de instalação dos outros módulos já apontam para as versões do v13 testadas com o Kara-Tur:
 
-**Recomendados:** Dice So Nice, Token Action HUD (Core e D&D 5e), Sequencer, JB2A, Automated Animations, Convenient Effects, Chris's Premades, Item Piles, Bar Brawl (mostra o Ki como terceira barra no token).
+| Módulo | Versão |
+|---|---|
+| **Obrigatórios** | |
+| libWrapper | 1.13.5.1 |
+| socketlib | 1.1.4 |
+| Midi-QOL | 13.0.64 |
+| DAE | 13.0.29 |
+| Times Up | 13.1.8 |
+| **Recomendados** | |
+| Dice So Nice | 5.3.4 |
+| Token Action HUD Core / D&D 5e | 2.1.1 / 2.1.0 |
+| Sequencer | 4.2.3 |
+| JB2A | 0.9.2 |
+| Automated Animations | 6.4.4 |
+| Convenient Effects | 8.1.3 |
+| Chris's Premades | 1.5.44 |
+| Item Piles | 3.3.4 |
+
+Ao atualizar módulos pelo Foundry, recuse versões que pedem o Foundry v14 (Dice So Nice 6, Token Action HUD D&D 5e 2.2, Midi-QOL e DAE 14, Chris's Premades 2, Convenient Effects 9, Automated Animations 8). Se um módulo já veio na versão do v14, desinstale-o e instale de novo colando o link da versão do v13 em **Instalar módulo › URL do manifesto** (os links estão no `module.json` do Kara-Tur, em `relationships`).
 
 ## Créditos
 
