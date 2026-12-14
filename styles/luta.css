@@ -1,0 +1,72 @@
+/* Kara-Tur: golpes do corpo, mira por parte do corpo e Feridas Graves. Cores do livro: jade, laca e ouro. */
+
+/* ---------- Campo "Parte do corpo" no diálogo de ataque ---------- */
+.kt-parte-corpo {
+  margin: 0.5rem 0 0;
+  padding: 0.25rem 0.5rem 0.4rem;
+  border: 1px solid var(--color-border-light-tertiary, #c9c7b8);
+  border-radius: 4px;
+}
+.kt-parte-corpo legend {
+  padding: 0 0.35rem;
+  font-size: var(--font-size-12, 12px);
+  font-weight: bold;
+  color: var(--color-text-dark-secondary, #4b4a44);
+}
+.kt-parte-corpo .form-group { margin: 0; }
+.kt-parte-corpo select { width: 100%; }
+
+/* ---------- Cartões do chat ---------- */
+.kt-golpe-cartao,
+.kt-ferida-cartao {
+  padding: 0.35rem 0.6rem 0.5rem;
+  border: 1px solid var(--color-border-light-tertiary, #c9c7b8);
+  border-left: 4px solid var(--kt-laca, #8d4027);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--kt-laca, #8d4027) 6%, transparent);
+  font-size: var(--font-size-13, 13px);
+}
+.kt-ferida-cartao { border-left-color: var(--kt-jade, #1f6b5e); background: color-mix(in srgb, var(--kt-jade, #1f6b5e) 7%, transparent); }
+
+.kt-golpe-cartao h3,
+.kt-ferida-cartao h4 {
+  margin: 0 0 0.3rem;
+  padding: 0;
+  border: none;
+  font-size: var(--font-size-14, 14px);
+  letter-spacing: 0.02em;
+}
+.kt-golpe-alvo { margin-top: 0.3rem; }
+.kt-golpe-alvo > strong { display: block; margin-bottom: 0.1rem; }
+.kt-golpe-alvo ul { margin: 0; padding-left: 1.1rem; }
+.kt-golpe-alvo li { margin: 0.15rem 0; line-height: 1.35; }
+
+.kt-ferida-cartao p { margin: 0.2rem 0; }
+.kt-ferida-cartao select { max-width: 100%; }
+
+.kt-golpe-botao,
+.kt-ferida-botao {
+  display: inline-block;
+  width: auto;
+  margin: 0.1rem 0 0 0.25rem;
+  padding: 0 0.6rem;
+  line-height: 1.6;
+  font-size: var(--font-size-12, 12px);
+  cursor: pointer;
+}
+.kt-ferida-botao { margin-left: 0; }
+.kt-golpe-botao:disabled,
+.kt-ferida-botao:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- Diários Luta Desarmada e Feridas Graves ---------- */
+.kt-luta table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+.kt-luta th,
+.kt-luta td { padding: 0.2rem 0.4rem; border: 1px solid var(--color-border-light-tertiary, #c9c7b8); vertical-align: top; }
+.kt-luta th { background: color-mix(in srgb, var(--kt-jade, #1f6b5e) 14%, transparent); text-align: left; }
+.kt-luta-abertura {
+  margin: 0 0 0.6rem;
+  padding: 0.4rem 0.8rem;
+  border-left: 4px solid var(--kt-ouro, #c9a24a);
+  background: color-mix(in srgb, var(--kt-ouro, #c9a24a) 10%, transparent);
+}
+.kt-luta h4 { margin: 0.8rem 0 0.2rem; color: var(--kt-laca, #8d4027); }
